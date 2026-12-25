@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UTMS - Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">UTMS</div>
+    <div class="user-bar">
+      <span>{{ session.get('username') }} ({{ session.get('role') }})</span>
+      <form method="post" action="{{ url_for('logout') }}" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit" class="btn btn-sm btn-outline">Logout</button>
+      </form>
+    </div>
+  </header>
+
+  <main class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <div class="toolbar">
+      <form method="get" action="{{ url_for('dashboard') }}" class="search-form">
+        <input
+          type="text"
+          name="q"
+          value="{{ q }}"
+          placeholder="Search tag, species, location..."
+        />
+        <select name="status">
+          <option value="">All Status</option>
+          <option value="Healthy" {% if status == 'Healthy' %}selected{% endif %}>Healthy</option>
+          <option value="Needs Care" {% if status == 'Needs Care' %}selected{% endif %}>Needs Care</option>
+          <option value="Critical" {% if status == 'Critical' %}selected{% endif %}>Critical</option>
+        </select>
+        <button type="submit" class="btn btn-primary">Filter</button>
+      </form>
+
+      {% if session.get('role') in ['admin', 'staff'] %}
+        <a href="{{ url_for('add_tree') }}" class="btn btn-success">+ Add Tree</a>
+      {% endif %}
+    </div>
+
+    <p class="meta">Showing {{ trees|length }} of {{ total }} records (Page {{ page }} / {{ total_pages }})</p>
+
+    <div class="grid">
+      {% for t in trees %}
+        <article class="card">
+          {% if t['image_path'] %}
+            <img src="{{ url_for('static', filename=t['image_path']) }}" alt="{{ t['species'] }}" class="thumb" loading="lazy" />
+          {% else %}
+            <div class="thumb placeholder">No Photo</div>
+          {% endif %}
+          <div class="card-body">
+            <div class="tag">{{ t['tag_code'] }}</div>
+            <h3>{{ t['species'] }}</h3>
+            <p>{{ t['location'] }}</p>
+            <span class="badge badge-{{ t['health_status']|lower|replace(' ', '-') }}">
+              {{ t['health_status'] }}
+            </span>
+            <div class="card-actions">
+              <a href="{{ url_for('tree_detail', tree_id=t['id']) }}" class="btn btn-sm btn-outline">View</a>
+              {% if session.get('role') in ['admin', 'staff'] %}
+                <a href="{{ url_for('edit_tree', tree_id=t['id']) }}" class="btn btn-sm btn-primary">Edit</a>
+              {% endif %}
+              {% if session.get('role') == 'admin' %}
+                <form method="post" action="{{ url_for('delete_tree', tree_id=t['id']) }}" class="inline-form" onsubmit="return confirm('Delete this tree record?');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                </form>
+              {% endif %}
+            </div>
+          </div>
+        </article>
+      {% else %}
+        <p class="empty">No tree records found.</p>
+      {% endfor %}
+    </div>
+
+    <nav class="pagination">
+      {% if page > 1 %}
+        <a href="{{ url_for('dashboard', q=q, status=status, page=page-1) }}" class="btn btn-sm btn-outline">Prev</a>
+      {% endif %}
+      <span>Page {{ page }} of {{ total_pages }}</span>
+      {% if page < total_pages %}
+        <a href="{{ url_for('dashboard', q=q, status=status, page=page+1) }}" class="btn btn-sm btn-outline">Next</a>
+      {% endif %}
+    </nav>
+  </main>
+</body>
+</html>
