@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UTMS - {{ 'Edit Tree' if mode == 'edit' else 'Add Tree' }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <a href="{{ url_for('dashboard') }}" class="brand-link">&larr; Back to Dashboard</a>
+    <span>{{ session.get('username') }}</span>
+  </header>
+
+  <main class="container narrow">
+    <h1>{{ 'Edit Tree Record' if mode == 'edit' else 'Add New Tree' }}</h1>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <form method="post" enctype="multipart/form-data" class="form-card">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+      <label for="tag_code">Tag Code *</label>
+      <input id="tag_code" name="tag_code" type="text" required value="{{ tree['tag_code'] if tree else '' }}" placeholder="e.g., TR-001" />
+
+      <label for="species">Species *</label>
+      <input id="species" name="species" type="text" required value="{{ tree['species'] if tree else '' }}" placeholder="e.g., Azadirachta indica" />
+
+      <label for="location">Campus Location *</label>
+      <input id="location" name="location" type="text" required value="{{ tree['location'] if tree else '' }}" placeholder="e.g., Batticaloa Centre Lawn" />
+
+      <label for="planted_date">Planted Date *</label>
+      <input id="planted_date" name="planted_date" type="date" required value="{{ tree['planted_date'] if tree else '' }}" />
+
+      <label for="health_status">Health Status *</label>
+      <select id="health_status" name="health_status" required>
+        {% set current_status = tree['health_status'] if tree else 'Healthy' %}
+        <option value="Healthy" {% if current_status == 'Healthy' %}selected{% endif %}>Healthy</option>
+        <option value="Needs Care" {% if current_status == 'Needs Care' %}selected{% endif %}>Needs Care</option>
+        <option value="Critical" {% if current_status == 'Critical' %}selected{% endif %}>Critical</option>
+      </select>
+
+      <label for="image">Tree Photo (PNG, JPG, WEBP, max 5MB)</label>
+      <input id="image" name="image" type="file" accept=".png,.jpg,.jpeg,.webp" />
+
+      <label for="notes">Notes</label>
+      <textarea id="notes" name="notes" rows="4">{{ tree['notes'] if tree else '' }}</textarea>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">{{ 'Update Tree' if mode == 'edit' else 'Save Tree' }}</button>
+        <a href="{{ url_for('dashboard') }}" class="btn btn-outline">Cancel</a>
+      </div>
+    </form>
+  </main>
+</body>
+</html>
